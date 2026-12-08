@@ -48,12 +48,18 @@ void editHours(Employee *e);
 void searchById(const Employee list[], int count);
 void searchByName(const Employee list[], int count);
 
+/* Файл */
+void loadFromFile(Employee list[], int *count);
+void saveToFile(const Employee list[], int count);
+
 /* ================================================================ */
 
 int main(void) {
     Employee list[MAX_EMPLOYEES];
     int count = 0;
     int choice;
+
+    loadFromFile(list, &count);
 
     do {
         printMenu();
@@ -69,8 +75,9 @@ int main(void) {
             case 7:  printf("Эрэмбэлэх — хөгжүүлж байна\n");              break;
             case 8:  printf("Илүү цагтай ажилтнууд — хөгжүүлж байна\n");  break;
             case 9:  printf("Ажилтан устгах — хөгжүүлж байна\n");         break;
-            case 10: printf("Хадгалах — хөгжүүлж байна\n");               break;
-            case 0:  printf("Баяртай!\n");                                 break;
+            case 10: saveToFile(list, count);             break;
+            case 0:  saveToFile(list, count);
+                     printf("Баяртай!\n");                break;
         }
     } while (choice != 0);
 
@@ -280,4 +287,51 @@ void searchByName(const Employee list[], int count) {
     if (found == 0) {
         printf("\"%s\" нэртэй ажилтан олдсонгүй.\n", key);
     }
+}
+
+/* ========================= Файл ========================= */
+
+/* Мөр бүр: id rate deduction h1 h2 h3 h4 h5 h6 h7 нэр
+ * Нэр хоосон зайтай байж болох тул мөрийн төгсгөлд %[^\n]-ээр уншина. */
+void loadFromFile(Employee list[], int *count) {
+    FILE *fp = fopen(DATA_FILE, "r");
+    *count = 0;
+
+    if (fp == NULL) {
+        printf("%s файл олдсонгүй. Хоосон бүртгэлээр эхэллээ.\n", DATA_FILE);
+        return;
+    }
+
+    while (*count < MAX_EMPLOYEES) {
+        Employee *e = &list[*count];
+        int read = fscanf(fp, "%d %lf %lf %lf %lf %lf %lf %lf %lf %lf %49[^\n]",
+                          &e->id, &e->rate, &e->deduction,
+                          &e->hours[0], &e->hours[1], &e->hours[2], &e->hours[3],
+                          &e->hours[4], &e->hours[5], &e->hours[6], e->name);
+        if (read != 11) {
+            break;
+        }
+        (*count)++;
+    }
+    fclose(fp);
+    printf("%s файлаас %d ажилтан ачааллаа.\n", DATA_FILE, *count);
+}
+
+void saveToFile(const Employee list[], int count) {
+    FILE *fp = fopen(DATA_FILE, "w");
+    if (fp == NULL) {
+        printf("Алдаа: %s файлд бичиж чадсангүй. Программыг bd2/ хавтаснаас ажиллуулна уу.\n",
+               DATA_FILE);
+        return;
+    }
+    for (int i = 0; i < count; i++) {
+        const Employee *e = &list[i];
+        fprintf(fp, "%d %.2f %.2f", e->id, e->rate, e->deduction);
+        for (int day = 0; day < DAYS; day++) {
+            fprintf(fp, " %.2f", e->hours[day]);
+        }
+        fprintf(fp, " %s\n", e->name);
+    }
+    fclose(fp);
+    printf("%d ажилтан %s файлд хадгалагдлаа.\n", count, DATA_FILE);
 }
