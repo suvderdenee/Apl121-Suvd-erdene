@@ -44,6 +44,10 @@ void listEmployees(const Employee list[], int count);
 int findById(const Employee list[], int count, int id);
 void editHours(Employee *e);
 
+/* Хайлт */
+void searchById(const Employee list[], int count);
+void searchByName(const Employee list[], int count);
+
 /* ================================================================ */
 
 int main(void) {
@@ -58,8 +62,8 @@ int main(void) {
         switch (choice) {
             case 1:  addEmployee(list, &count);           break;
             case 2:  listEmployees(list, count);          break;
-            case 3:  printf("ID-аар хайх — хөгжүүлж байна\n");            break;
-            case 4:  printf("Нэрээр хайх — хөгжүүлж байна\n");            break;
+            case 3:  searchById(list, count);             break;
+            case 4:  searchByName(list, count);           break;
             case 5:  printf("Цаг засах — хөгжүүлж байна\n");              break;
             case 6:  printf("Цалингийн хуудас — хөгжүүлж байна\n");       break;
             case 7:  printf("Эрэмбэлэх — хөгжүүлж байна\n");              break;
@@ -236,5 +240,44 @@ void editHours(Employee *e) {
     for (int day = 0; day < DAYS; day++) {
         snprintf(prompt, sizeof(prompt), "%d-р өдрийн ажилласан цаг (0–24): ", day + 1);
         e->hours[day] = readDouble(prompt, 0, 24);
+    }
+}
+
+/* ========================= Хайлт ========================= */
+
+void searchById(const Employee list[], int count) {
+    int id = readInt("Хайх ID: ", 1, 99999);
+    int index = findById(list, count, id);
+    if (index == -1) {
+        printf("%d ID-тай ажилтан олдсонгүй.\n", id);
+    } else {
+        printf("%d | %s | Нийт цаг: %.2f | Гар дээр: %.2f\n",
+               list[index].id, list[index].name,
+               totalHours(list[index].hours, DAYS), netSalary(&list[index]));
+    }
+}
+
+/* Нэрийн хэсгээр хайна (strstr): «Бат» гэвэл «Батболд», «Батзаяа» хоёулаа олдоно. */
+void searchByName(const Employee list[], int count) {
+    char key[NAME_LEN];
+    int found = 0;
+
+    printf("Хайх нэр (хэсэг нь ч болно): ");
+    readLine(key, NAME_LEN);
+    if (strlen(key) == 0) {
+        printf("Хоосон нэрээр хайх боломжгүй.\n");
+        return;
+    }
+
+    for (int i = 0; i < count; i++) {
+        if (strstr(list[i].name, key) != NULL) {
+            printf("%d | %s | Нийт цаг: %.2f | Гар дээр: %.2f\n",
+                   list[i].id, list[i].name,
+                   totalHours(list[i].hours, DAYS), netSalary(&list[i]));
+            found++;
+        }
+    }
+    if (found == 0) {
+        printf("\"%s\" нэртэй ажилтан олдсонгүй.\n", key);
     }
 }
