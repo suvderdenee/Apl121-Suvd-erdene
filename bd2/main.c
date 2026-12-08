@@ -56,6 +56,10 @@ void saveToFile(const Employee list[], int count);
 void printPayslip(const Employee *e);
 void payslipMenu(const Employee list[], int count);
 
+/* Эрэмбэлэлт */
+void swapEmployees(Employee *a, Employee *b);
+void sortEmployees(Employee list[], int count);
+
 /* ================================================================ */
 
 int main(void) {
@@ -76,7 +80,7 @@ int main(void) {
             case 4:  searchByName(list, count);           break;
             case 5:  printf("Цаг засах — хөгжүүлж байна\n");              break;
             case 6:  payslipMenu(list, count);            break;
-            case 7:  printf("Эрэмбэлэх — хөгжүүлж байна\n");              break;
+            case 7:  sortEmployees(list, count);          break;
             case 8:  printf("Илүү цагтай ажилтнууд — хөгжүүлж байна\n");  break;
             case 9:  printf("Ажилтан устгах — хөгжүүлж байна\n");         break;
             case 10: saveToFile(list, count);             break;
@@ -377,4 +381,38 @@ void payslipMenu(const Employee list[], int count) {
     } else {
         printPayslip(&list[index]);
     }
+}
+
+/* ========================= Эрэмбэлэлт ========================= */
+
+/* Хоёр struct-ийг заагчаар солино. */
+void swapEmployees(Employee *a, Employee *b) {
+    Employee temp = *a;
+    *a = *b;
+    *b = temp;
+}
+
+/* Бөмбөлөгөн эрэмбэлэлт: 1 — цалингаар буурахаар, 2 — нэрээр (strcmp). */
+void sortEmployees(Employee list[], int count) {
+    if (count < 2) {
+        printf("Эрэмбэлэхэд дор хаяж 2 ажилтан хэрэгтэй.\n");
+        return;
+    }
+    int mode = readInt("1 — цалингаар (их → бага), 2 — нэрээр (А → Я): ", 1, 2);
+
+    for (int i = 0; i < count - 1; i++) {
+        for (int j = 0; j < count - 1 - i; j++) {
+            int needSwap;
+            if (mode == 1) {
+                needSwap = grossSalary(&list[j]) < grossSalary(&list[j + 1]);
+            } else {
+                needSwap = strcmp(list[j].name, list[j + 1].name) > 0;
+            }
+            if (needSwap) {
+                swapEmployees(&list[j], &list[j + 1]);
+            }
+        }
+    }
+    printf("Эрэмбэлэгдлээ.\n");
+    listEmployees(list, count);
 }
