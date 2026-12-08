@@ -35,6 +35,15 @@ double readDouble(const char *prompt, double min, double max);
 /* Цэс */
 void printMenu(void);
 
+/* Ажилтан нэмэх, харах */
+double totalHours(const double hours[], int n);          /* рекурсив */
+double grossSalary(const Employee *e);
+double netSalary(const Employee *e);
+void addEmployee(Employee list[], int *count);
+void listEmployees(const Employee list[], int count);
+int findById(const Employee list[], int count, int id);
+void editHours(Employee *e);
+
 /* ================================================================ */
 
 int main(void) {
@@ -42,15 +51,13 @@ int main(void) {
     int count = 0;
     int choice;
 
-    (void)list;   /* дараагийн алхамд ашиглана */
-
     do {
         printMenu();
         choice = readInt("Сонголт: ", 0, 10);
 
         switch (choice) {
-            case 1:  printf("Ажилтан нэмэх — хөгжүүлж байна\n");          break;
-            case 2:  printf("Нийт ажилтан: %d\n", count);                  break;
+            case 1:  addEmployee(list, &count);           break;
+            case 2:  listEmployees(list, count);          break;
             case 3:  printf("ID-аар хайх — хөгжүүлж байна\n");            break;
             case 4:  printf("Нэрээр хайх — хөгжүүлж байна\n");            break;
             case 5:  printf("Цаг засах — хөгжүүлж байна\n");              break;
@@ -135,4 +142,99 @@ void printMenu(void) {
     printf("10. Хадгалах\n");
     printf(" 0. Хадгалаад гарах\n");
     printf("========================================\n");
+}
+
+/* ===================== Ажилтан нэмэх, харах ===================== */
+
+/* РЕКУРСИВ: эхний n өдрийн цагийн нийлбэр.
+ * Суурь тохиолдол: n == 0 бол 0.
+ * Алхам: сүүлийн өдрийн цаг + үлдсэн (n-1) өдрийн нийлбэр. */
+double totalHours(const double hours[], int n) {
+    if (n == 0) {
+        return 0;
+    }
+    return hours[n - 1] + totalHours(hours, n - 1);
+}
+
+/* №1-ийн томьёо: 40 цаг хүртэл энгийн, илүү цагийг 1.5 дахин. */
+double grossSalary(const Employee *e) {
+    double hours = totalHours(e->hours, DAYS);
+    if (hours > NORMAL_HOURS) {
+        return NORMAL_HOURS * e->rate + (hours - NORMAL_HOURS) * e->rate * OVERTIME_RATE;
+    }
+    return hours * e->rate;
+}
+
+double netSalary(const Employee *e) {
+    double gross = grossSalary(e);
+    return gross - gross * e->deduction / 100;
+}
+
+/* Массив болон тоолуурыг ЗААГЧААР авч өөрчилнө. */
+void addEmployee(Employee list[], int *count) {
+    char name[NAME_LEN];
+    int id;
+
+    if (*count >= MAX_EMPLOYEES) {
+        printf("Бүртгэл дүүрсэн байна (%d).\n", MAX_EMPLOYEES);
+        return;
+    }
+
+    id = readInt("ID (1–99999): ", 1, 99999);
+    if (findById(list, *count, id) != -1) {
+        printf("%d ID-тай ажилтан аль хэдийн байна.\n", id);
+        return;
+    }
+
+    do {
+        printf("Нэр: ");
+        readLine(name, NAME_LEN);
+        if (strlen(name) == 0) {
+            printf("Нэр хоосон байж болохгүй.\n");
+        }
+    } while (strlen(name) == 0);
+
+    Employee *e = &list[*count];
+    e->id = id;
+    strcpy(e->name, name);
+    e->rate = readDouble("Цагийн хөлс (₮): ", 0, 1000000);
+    e->deduction = readDouble("Суутгалын хувь (0–100): ", 0, 100);
+    editHours(e);
+
+    (*count)++;
+    printf("Ажилтан нэмэгдлээ. Нийт: %d\n", *count);
+}
+
+void listEmployees(const Employee list[], int count) {
+    if (count == 0) {
+        printf("Бүртгэлд ажилтан алга.\n");
+        return;
+    }
+    printf("\nID | Нэр | Цагийн хөлс | Нийт цаг | Нийт цалин | Гар дээр\n");
+    printf("-----------------------------------------------------------\n");
+    for (int i = 0; i < count; i++) {
+        printf("%d | %s | %.2f | %.2f | %.2f | %.2f\n",
+               list[i].id, list[i].name, list[i].rate,
+               totalHours(list[i].hours, DAYS),
+               grossSalary(&list[i]), netSalary(&list[i]));
+    }
+}
+
+/* Шугаман хайлт: олдвол индекс, олдохгүй бол -1. */
+int findById(const Employee list[], int count, int id) {
+    for (int i = 0; i < count; i++) {
+        if (list[i].id == id) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* Нэг ажилтны struct-ийг ЗААГЧААР авч 7 өдрийн цагийг өөрчилнө. */
+void editHours(Employee *e) {
+    char prompt[64];
+    for (int day = 0; day < DAYS; day++) {
+        snprintf(prompt, sizeof(prompt), "%d-р өдрийн ажилласан цаг (0–24): ", day + 1);
+        e->hours[day] = readDouble(prompt, 0, 24);
+    }
 }
