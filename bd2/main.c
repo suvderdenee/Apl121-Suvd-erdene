@@ -60,6 +60,11 @@ void payslipMenu(const Employee list[], int count);
 void swapEmployees(Employee *a, Employee *b);
 void sortEmployees(Employee list[], int count);
 
+/* Цаг засах, илүү цаг, устгах */
+void editEmployeeHours(Employee list[], int count);
+void showOvertime(const Employee list[], int count);
+void deleteEmployee(Employee list[], int *count);
+
 /* ================================================================ */
 
 int main(void) {
@@ -78,11 +83,11 @@ int main(void) {
             case 2:  listEmployees(list, count);          break;
             case 3:  searchById(list, count);             break;
             case 4:  searchByName(list, count);           break;
-            case 5:  printf("Цаг засах — хөгжүүлж байна\n");              break;
+            case 5:  editEmployeeHours(list, count);      break;
             case 6:  payslipMenu(list, count);            break;
             case 7:  sortEmployees(list, count);          break;
-            case 8:  printf("Илүү цагтай ажилтнууд — хөгжүүлж байна\n");  break;
-            case 9:  printf("Ажилтан устгах — хөгжүүлж байна\n");         break;
+            case 8:  showOvertime(list, count);           break;
+            case 9:  deleteEmployee(list, &count);        break;
             case 10: saveToFile(list, count);             break;
             case 0:  saveToFile(list, count);
                      printf("Баяртай!\n");                break;
@@ -415,4 +420,49 @@ void sortEmployees(Employee list[], int count) {
     }
     printf("Эрэмбэлэгдлээ.\n");
     listEmployees(list, count);
+}
+
+/* ================ Цаг засах, илүү цаг, устгах ================ */
+
+void editEmployeeHours(Employee list[], int count) {
+    int id = readInt("Цаг засах ажилтны ID: ", 1, 99999);
+    int index = findById(list, count, id);
+    if (index == -1) {
+        printf("%d ID-тай ажилтан олдсонгүй.\n", id);
+        return;
+    }
+    printf("%s-ийн цагийг шинээр оруулна.\n", list[index].name);
+    editHours(&list[index]);
+    printf("Шинэчлэгдлээ.\n");
+}
+
+void showOvertime(const Employee list[], int count) {
+    int found = 0;
+    printf("\n40 цагаас илүү ажилласан ажилтнууд:\n");
+    for (int i = 0; i < count; i++) {
+        double hours = totalHours(list[i].hours, DAYS);
+        if (hours > NORMAL_HOURS) {
+            printf("%d | %s | Нийт: %.2f | Илүү цаг: %.2f\n",
+                   list[i].id, list[i].name, hours, hours - NORMAL_HOURS);
+            found++;
+        }
+    }
+    if (found == 0) {
+        printf("Илүү цагтай ажилтан алга.\n");
+    }
+}
+
+/* Устгасан ажилтны араас байгааг нэг байр урагшлуулж, тоолуурыг заагчаар багасгана. */
+void deleteEmployee(Employee list[], int *count) {
+    int id = readInt("Устгах ажилтны ID: ", 1, 99999);
+    int index = findById(list, *count, id);
+    if (index == -1) {
+        printf("%d ID-тай ажилтан олдсонгүй.\n", id);
+        return;
+    }
+    printf("%s устгагдлаа.\n", list[index].name);
+    for (int i = index; i < *count - 1; i++) {
+        list[i] = list[i + 1];
+    }
+    (*count)--;
 }
