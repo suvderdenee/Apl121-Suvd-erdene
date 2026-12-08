@@ -52,6 +52,10 @@ void searchByName(const Employee list[], int count);
 void loadFromFile(Employee list[], int *count);
 void saveToFile(const Employee list[], int count);
 
+/* Цалингийн хуудас */
+void printPayslip(const Employee *e);
+void payslipMenu(const Employee list[], int count);
+
 /* ================================================================ */
 
 int main(void) {
@@ -71,7 +75,7 @@ int main(void) {
             case 3:  searchById(list, count);             break;
             case 4:  searchByName(list, count);           break;
             case 5:  printf("Цаг засах — хөгжүүлж байна\n");              break;
-            case 6:  printf("Цалингийн хуудас — хөгжүүлж байна\n");       break;
+            case 6:  payslipMenu(list, count);            break;
             case 7:  printf("Эрэмбэлэх — хөгжүүлж байна\n");              break;
             case 8:  printf("Илүү цагтай ажилтнууд — хөгжүүлж байна\n");  break;
             case 9:  printf("Ажилтан устгах — хөгжүүлж байна\n");         break;
@@ -258,9 +262,7 @@ void searchById(const Employee list[], int count) {
     if (index == -1) {
         printf("%d ID-тай ажилтан олдсонгүй.\n", id);
     } else {
-        printf("%d | %s | Нийт цаг: %.2f | Гар дээр: %.2f\n",
-               list[index].id, list[index].name,
-               totalHours(list[index].hours, DAYS), netSalary(&list[index]));
+        printPayslip(&list[index]);
     }
 }
 
@@ -334,4 +336,45 @@ void saveToFile(const Employee list[], int count) {
     }
     fclose(fp);
     printf("%d ажилтан %s файлд хадгалагдлаа.\n", count, DATA_FILE);
+}
+
+/* ===================== Цалингийн хуудас ===================== */
+
+/* №1-ийн бүх гаралтыг нэг ажилтанд зориулсан цалингийн хуудас болгов. */
+void printPayslip(const Employee *e) {
+    double hours = totalHours(e->hours, DAYS);
+    double overtime = hours > NORMAL_HOURS ? hours - NORMAL_HOURS : 0;
+    double gross = grossSalary(e);
+    int maxDay = 0;
+
+    for (int day = 1; day < DAYS; day++) {
+        if (e->hours[day] > e->hours[maxDay]) {
+            maxDay = day;
+        }
+    }
+
+    printf("\n------ ЦАЛИНГИЙН ХУУДАС ------\n");
+    printf("ID: %d\nНэр: %s\n", e->id, e->name);
+    printf("Өдөр | Ажилласан цаг\n");
+    for (int day = 0; day < DAYS; day++) {
+        printf("%d | %.2f\n", day + 1, e->hours[day]);
+    }
+    printf("Нийт ажилласан цаг: %.2f\n", hours);
+    printf("Илүү цаг: %.2f\n", overtime);
+    printf("Хамгийн их ажилласан өдөр: %d (%.2f цаг)\n", maxDay + 1, e->hours[maxDay]);
+    printf("Цагийн хөлс: %.2f\n", e->rate);
+    printf("Нийт цалин: %.2f\n", gross);
+    printf("Суутгал (%.1f%%): %.2f\n", e->deduction, gross - netSalary(e));
+    printf("Гар дээр ирэх цалин: %.2f\n", netSalary(e));
+    printf("------------------------------\n");
+}
+
+void payslipMenu(const Employee list[], int count) {
+    int id = readInt("Цалингийн хуудас гаргах ID: ", 1, 99999);
+    int index = findById(list, count, id);
+    if (index == -1) {
+        printf("%d ID-тай ажилтан олдсонгүй.\n", id);
+    } else {
+        printPayslip(&list[index]);
+    }
 }
